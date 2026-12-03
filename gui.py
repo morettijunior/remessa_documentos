@@ -52,7 +52,7 @@ class AppRemessa:
     def __init__(self, root):
         self.root = root
         # Versão 1.0.1 aplicada no título da aplicação
-        self.root.title("Rondochassis - Central de Remessa de Documentos (Versão 1.0.1)")
+        self.root.title("Rondochassis - Central de Remessa de Documentos (Versão 1.0.2)")
         self.root.geometry("750x660")
         self.root.minsize(700, 580)
 
@@ -197,6 +197,8 @@ class AppRemessa:
             "========================================\n"
             "   HISTÓRICO DE VERSÕES - RONDOCHASSIS\n"
             "========================================\n\n"
+            "• Versão 1.0.2 (Data: 11/11/2026)\n"
+            "  - Corrigido erro na data da emissão do boleto.\n"
             "• Versão 1.0.1 (Data: 04/11/2026)\n"
             "  - Atualização estrutural para suporte à NFS-e Nacional (série 005 e associação por Recibo).\n"
             "  - Formatação 100% dinâmica de textos e assuntos de E-mail e WhatsApp por documento.\n"

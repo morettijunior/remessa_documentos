@@ -1,6 +1,7 @@
 import sys
 from pathlib import Path
 from datetime import datetime
+from xml.sax.saxutils import escape
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image
@@ -101,6 +102,12 @@ def gerar_pdf_boleto(dados_pedido, pasta_destino, caminhos_config=None):
         bol_numero = boleto.get("BOL_NUMERO", "")
         linha_dig = boleto.get("LINHADIGITAVELBOLETO", "")
         pix = boleto.get("QRCODEPIX", "")
+
+        historico_raw = str(boleto.get("HISTORICO") or "").strip()
+        linha_historico = (
+            f"{escape(historico_raw).replace(chr(13), '').replace(chr(10), '<br/>')}<br/>"
+            if historico_raw else ""
+        )
         
         nome_arquivo = f"Boleto_{dados_pedido['NUMERO_PEDIDO']}_P{parcela}.pdf"
         caminho_arquivo = caminho_saida / nome_arquivo
@@ -171,6 +178,7 @@ def gerar_pdf_boleto(dados_pedido, pasta_destino, caminhos_config=None):
                 Paragraph(
                     "Instruções (Texto de responsabilidade do beneficiário.)<br/>"
                     "APOS O VENC. COBRAR MULTA DE 2,00% | JUROS DE 0,17% DIA<br/>"
+                    f"{linha_historico}"
                     f"Parcela {parcela} de 1 &nbsp;|&nbsp; Pix Copia e Cole: <font size=5>{pix}</font>",
                     style_lbl
                 ),
@@ -279,6 +287,7 @@ def gerar_pdf_boleto(dados_pedido, pasta_destino, caminhos_config=None):
                 Paragraph(
                     "Instruções (Texto de responsabilidade do beneficiário.)<br/>"
                     "APOS O VENC. COBRAR MULTA DE 2,00% | JUROS DE 0,17% DIA<br/>"
+                    f"{linha_historico}"
                     f"Parcela {parcela} de 1 &nbsp;|&nbsp; Pix Copia e Cole: <font size=5>{pix}</font>",
                     style_lbl
                 ),

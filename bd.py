@@ -48,7 +48,7 @@ def consultar_pedido(numero_input):
     try:
         # 1. Busca o movimento principal na TMOV filtrando apenas vendas (Exclui Compras tipo EC)
         query_mov = """
-            SELECT IDMOV, NUMEROMOV, SERIE, IDMOVRELAC, CODCFO, OB_NUMEROSERIE 
+            SELECT IDMOV, NUMEROMOV, SERIE, IDMOVRELAC, CODCFO, OB_NUMEROSERIE, DATAEMISSAO 
             FROM TMOV 
             WHERE NUMEROMOV = ? 
               AND UPPER(TRIM(SERIE)) IN ('EV', 'OS')
@@ -60,7 +60,7 @@ def consultar_pedido(numero_input):
             print(f"Movimento de venda {num_formatado} (Séries EV/OS) não encontrado na tabela TMOV.")
             return None
 
-        id_mov, num_mov, serie, id_mov_relac, cod_cfo, placa = mov_principal
+        id_mov, num_mov, serie, id_mov_relac, cod_cfo, placa, dt_emissao = mov_principal
         eh_os = id_mov_relac is not None
         cliente_cfo = cod_cfo.strip() if cod_cfo else None
 
@@ -68,6 +68,7 @@ def consultar_pedido(numero_input):
             "NUMERO_PEDIDO": num_limpo,  # Pedido sem zeros (ex: 32257)
             "SERIE": serie.strip(),
             "ID_MOV": id_mov,
+            "DATA_EMISSAO": str(dt_emissao) if dt_emissao else None,
             "OS": None,
             "EV": num_limpo,
             "NFE": None,
@@ -159,7 +160,7 @@ def consultar_pedido(numero_input):
                     if nfse_res[0]:
                         dados["NFS"] = str(nfse_res[0]).strip()
                     if nfse_res[1]:
-                        dados["RECIBO_NFS"] = str(nfse_res[1]).strip() # Novo campo do recibo
+                        dados["RECIBO_NFS"] = str(nfse_res[1]).strip()
 
         # --- BUSCA NA FLAN FILTRANDO POR NÚMERO E ESTRIATAMENTE PELO CLIENTE (CODCFO) ---
         lancamentos_flan = []
@@ -183,7 +184,7 @@ def consultar_pedido(numero_input):
             
             doc_limpo = str(doc).strip()
             q = """
-                SELECT PARCELA, CODCFO, NUMERODOCUMENTO, DATAVENCIMENTO, VALORORIGINAL, CODBARRABOLETO, LINHADIGITAVELBOLETO, QRCODEPIX, BOL_NUMERO 
+                SELECT PARCELA, CODCFO, NUMERODOCUMENTO, DATAVENCIMENTO, VALORORIGINAL, CODBARRABOLETO, LINHADIGITAVELBOLETO, QRCODEPIX, BOL_NUMERO, HISTORICO 
                 FROM FLAN 
                 WHERE TRIM(NUMERODOCUMENTO) = ? 
                   AND TRIM(CODCFO) = ?
@@ -225,7 +226,7 @@ def consultar_pedido(numero_input):
         vistos = set()
 
         for flan in lancamentos_flan:
-            parcela, cfo_flan, num_doc, dt_venc, val_orig, cod_barras, linha_dig, pix, bol_num = flan
+            parcela, cfo_flan, num_doc, dt_venc, val_orig, cod_barras, linha_dig, pix, bol_num, historico = flan
             num_doc_limpo = num_doc.strip() if num_doc else ""
             chave_unica = (parcela, num_doc_limpo)
 
@@ -240,6 +241,7 @@ def consultar_pedido(numero_input):
                     "CODBARRABOLETO": cod_barras.strip() if (cod_barras and str(cod_barras).strip() != "None") else None,
                     "LINHADIGITAVELBOLETO": linha_dig.strip() if (linha_dig and str(linha_dig).strip() != "None") else None,
                     "QRCODEPIX": pix.strip() if (pix and str(pix).strip() != "None") else None,
+                    "HISTORICO": historico.strip() if (historico and str(historico).strip() != "None") else None,
                 })
 
         # 4. Buscar dados completos do cliente na FCFO
