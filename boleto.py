@@ -1,4 +1,5 @@
 import sys
+import re
 from pathlib import Path
 from datetime import datetime
 from xml.sax.saxutils import escape
@@ -92,7 +93,10 @@ def gerar_pdf_boleto(dados_pedido, pasta_destino, caminhos_config=None):
     cep = dados_pedido.get("CLIENTE_CEPPGTO") or dados_pedido.get("CLIENTE_CEP") or ""
     endereco_completo = f"{rua} {num} - {bairro}, {cidade} / {uf} - {cep}"
     
-    for boleto in dados_pedido.get("BOLETOS", []):
+    boletos_lista = dados_pedido.get("BOLETOS", [])
+    multiplos_boletos = len(boletos_lista) > 1
+
+    for boleto in boletos_lista:
         parcela = boleto.get("PARCELA", 1)
         num_doc = boleto.get("NUMERO_DOCUMENTO", "DOC")
         vencimento = boleto.get("VENCIMENTO", "")
@@ -109,7 +113,11 @@ def gerar_pdf_boleto(dados_pedido, pasta_destino, caminhos_config=None):
             if historico_raw else ""
         )
         
-        nome_arquivo = f"Boleto_{dados_pedido['NUMERO_PEDIDO']}_P{parcela}.pdf"
+        if multiplos_boletos:
+            sufixo_doc = re.sub(r"[^A-Za-z0-9_-]", "_", str(num_doc or bol_numero or "DOC")).strip("_")
+            nome_arquivo = f"Boleto_{dados_pedido['NUMERO_PEDIDO']}_{sufixo_doc}_P{parcela}.pdf"
+        else:
+            nome_arquivo = f"Boleto_{dados_pedido['NUMERO_PEDIDO']}_P{parcela}.pdf"
         caminho_arquivo = caminho_saida / nome_arquivo
         
         doc = SimpleDocTemplate(

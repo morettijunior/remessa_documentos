@@ -162,7 +162,7 @@ def consultar_pedido(numero_input):
                     if nfse_res[1]:
                         dados["RECIBO_NFS"] = str(nfse_res[1]).strip()
 
-        # --- BUSCA NA FLAN FILTRANDO POR NÚMERO E ESTRIATAMENTE PELO CLIENTE (CODCFO) ---
+        # --- BUSCA NA FLAN FILTRANDO POR NÚMERO E ESTRITAMENTE PELO CLIENTE (CODCFO) ---
         lancamentos_flan = []
 
         doc_pedido = num_formatado  # 1º: Pedido com 00
@@ -206,29 +206,27 @@ def consultar_pedido(numero_input):
 
             return rows if tem_dados_cobranca else []
 
-        # 1ª ETAPA: Numero do pedido
-        lancamentos_flan = consultar_flan_com_boleto(doc_pedido)
+        # Coleta os lançamentos de todas as referências existentes (pedido, NFe, NFS/RPS e unificado)
+        # para não perder boletos separados quando um pedido gera NFe + NFS.
+        documentos_para_buscar = [
+            doc_pedido,
+            nfe_com_zeros,
+            rps_com_zeros,
+            doc_manual_unificado,
+        ]
+        for doc_ref in documentos_para_buscar:
+            if doc_ref:
+                lancamentos_flan.extend(consultar_flan_com_boleto(doc_ref))
 
-        # 2ª ETAPA: NFe lançada pelo sistema
-        if not lancamentos_flan:
-            lancamentos_flan = consultar_flan_com_boleto(nfe_com_zeros)
-
-        # 3ª ETAPA: NFS lançada pelo sistema (RPS)
-        if not lancamentos_flan:
-            lancamentos_flan = consultar_flan_com_boleto(rps_com_zeros)
-
-        # 4ª ETAPA: NFE/NFS manual unificado
-        if not lancamentos_flan:
-            lancamentos_flan = consultar_flan_com_boleto(doc_manual_unificado)
-
-        # Processa os lançamentos encontrados na etapa vencedora
+        # Processa os lançamentos encontrados sem descartar boletos de notas distintas
         dados["BOLETOS"] = []
         vistos = set()
 
         for flan in lancamentos_flan:
             parcela, cfo_flan, num_doc, dt_venc, val_orig, cod_barras, linha_dig, pix, bol_num, historico = flan
             num_doc_limpo = num_doc.strip() if num_doc else ""
-            chave_unica = (parcela, num_doc_limpo)
+            bol_num_limpo = bol_num.strip() if (bol_num and str(bol_num).strip() != "None") else ""
+            chave_unica = (parcela, num_doc_limpo, bol_num_limpo)
 
             if chave_unica not in vistos:
                 vistos.add(chave_unica)
@@ -237,7 +235,7 @@ def consultar_pedido(numero_input):
                     "NUMERO_DOCUMENTO": num_doc_limpo,
                     "VENCIMENTO": str(dt_venc) if dt_venc else None,
                     "VALOR": float(val_orig) if val_orig else 0.0,
-                    "BOL_NUMERO": bol_num.strip() if (bol_num and str(bol_num).strip() != "None") else None,
+                    "BOL_NUMERO": bol_num_limpo or None,
                     "CODBARRABOLETO": cod_barras.strip() if (cod_barras and str(cod_barras).strip() != "None") else None,
                     "LINHADIGITAVELBOLETO": linha_dig.strip() if (linha_dig and str(linha_dig).strip() != "None") else None,
                     "QRCODEPIX": pix.strip() if (pix and str(pix).strip() != "None") else None,
